@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# stripe-practice
 
-## Getting Started
+A small web app for trying out payments with **Stripe Checkout** (test mode).
+Log in with Supabase, buy a "Premium Membership" for ¥1,200 with a test card, and unlock a page only buyers can see.
 
-First, run the development server:
+Built with **Next.js (App Router) + TypeScript + Supabase + Stripe**, deployed on **Vercel**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> Test mode only. No real money moves. Test card: `4242 4242 4242 4242`, any future date, any CVC.
+
+## Screenshots
+
+### 1. Login (heaven gate)
+Clicking the form zooms toward the gate, and logging in opens the doors and flies you inside.
+
+![Login](docs/login.png)
+
+### 2. Home
+One product: Premium Membership (1200円). The button changes to "購入する" (buy) once you are logged in.
+
+![Home](docs/home.png)
+
+### 3. Stripe Checkout (sandbox)
+Clicking buy sends you to Stripe's own payment page, paid here with the test card.
+
+![Stripe Checkout](docs/checkout.png)
+
+### 4. Payment complete
+After paying, Stripe sends you back and the app checks with Stripe that the payment is real.
+
+![Success](docs/success.png)
+
+### 5. Premium page (buyers only)
+
+![Premium](docs/premium.png)
+
+## Pages
+
+| Path | Who can see it |
+|---|---|
+| `/` | Everyone |
+| `/login` | Everyone (supports `?next=` to come back after login) |
+| `/private` | Logged-in users |
+| `/premium` | Users who bought premium |
+| `/checkout` | Creates a Stripe Checkout session and redirects to Stripe |
+| `/checkout/success` | Verifies the payment and saves the purchase |
+
+## How the payment check works
+
+1. `/checkout` creates a Stripe Checkout session with the user's id (`client_reference_id`).
+2. After paying, Stripe redirects to `/checkout/success?session_id=...`.
+3. The server asks Stripe directly whether that session is **paid** and belongs to **this user**, then saves the session id in the Supabase `purchases` table.
+4. `/premium` re-checks the saved session with Stripe every time, so nobody can fake a purchase by writing to the database.
+
+## Environment variables
+
+Create `.env.local` (never commit it):
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+STRIPE_SECRET_KEY=sk_test_...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On Vercel, set the two `NEXT_PUBLIC_` values as **Config** and `STRIPE_SECRET_KEY` as **Secret**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+npm install
+npm run dev
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Then open http://localhost:3000.
